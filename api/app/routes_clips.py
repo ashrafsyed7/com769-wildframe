@@ -4,9 +4,9 @@ import os
 import uuid
 from typing import Callable
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from . import store
+from . import feed_cache, store
 from .auth import require_user
 from .models import OK_TYPES, ClipCreate, ClipOut, FeedOut, UploadReq, UploadTicket, User
 from .settings import get_settings
@@ -79,6 +79,8 @@ def create_clip(body: ClipCreate, user: User = Depends(require_user)) -> ClipOut
         "createdAt": store.now_iso(),
     }
     store.save_clip(doc)
+    # new clip should show up straight away on this replica
+    feed_cache.clear()
     # the worker job only needs these three to find everything
     store.enqueue_job({"clip_id": body.clip_id, "uploader_id": user.user_id, "blob_name": body.blob_name})
     return to_clip_out(doc, store.make_read_url)
@@ -86,11 +88,15 @@ def create_clip(body: ClipCreate, user: User = Depends(require_user)) -> ClipOut
 
 @router.get("/feed", response_model=FeedOut)
 def feed(
+    response: Response,
     tag: str | None = Query(default=None, max_length=40),
     limit: int | None = Query(default=None, ge=1, le=60),
 ) -> FeedOut:
-    n = limit or get_settings().feed_size
+    s = get_settings()
+    n = limit or s.feed_size
     clean_tag = tag.lower().lstrip("#") if tag else None
-    docs = store.list_feed(clean_tag, n)
+    # lambda so the store function is looked up at call time (tests swap it)
+    docs, hit = feed_cache.get_feed(clean_tag, n, lambda t, k: store.list_feed(t, k), s.feed_cache_s)
+    response.headers["x-feed-cache"] = "hit" if hit else "miss"
     clips = [to_clip_out(d, store.make_read_url) for d in docs]
     return FeedOut(count=len(clips), clips=clips)

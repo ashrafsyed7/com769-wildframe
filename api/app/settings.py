@@ -19,6 +19,9 @@ class Settings(BaseModel):
     sas_mins: int = 15
     feed_size: int = 30
     dev_auth: bool = False
+    # 0 turns the feed cache off, used for the before/after load tests
+    feed_cache_s: float = 10
+    gzip_min_bytes: int = 0
 
 
 @lru_cache
@@ -31,4 +34,6 @@ def get_settings() -> Settings:
         max_mb=int(os.getenv("MAX_UPLOAD_MB", "100")),
         # only for running in the codespace, never set in azure
         dev_auth=os.getenv("DEV_AUTH", "0") == "1",
+        feed_cache_s=float(os.getenv("FEED_CACHE_SECONDS", "10")),
+        gzip_min_bytes=int(os.getenv("GZIP_MIN_BYTES", "0")),
     )

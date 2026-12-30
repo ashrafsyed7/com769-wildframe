@@ -24,16 +24,21 @@ env:
   # seconds the new revision runs at 20% before taking all traffic
   CANARY_SECONDS: "120"
 
+# push and manual runs go to the runner named in vars.RUNNER (the codespace runner),
+# pull requests and the nightly run stay on github-hosted so fork code never runs there
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        # the codespace already has python 3.14 and ffmpeg from the dev container
+        if: runner.environment == 'github-hosted'
         with:
           python-version: "3.14"
           cache: pip
       - name: ffmpeg for the transcode test
+        if: runner.environment == 'github-hosted'
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - run: pip install -r requirements-dev.txt
       - run: black --check .
@@ -47,7 +52,7 @@ jobs:
   build:
     needs: test
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.RUNNER || 'ubuntu-latest' }}
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
@@ -75,10 +80,13 @@ jobs:
     needs: build
     # off until the container apps exist, switched on with a repo variable
     if: vars.DEPLOY_ENABLED == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.RUNNER || 'ubuntu-latest' }}
     env:
       TAG: ${{ needs.build.outputs.tag }}
     steps:
+      - name: azure cli on the codespace runner
+        if: runner.environment == 'self-hosted'
+        run: command -v az || curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
       - uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -131,3 +139,7 @@ jobs:
 
       - name: worker job on the same tag
         run: az containerapp job update -n $JOB -g $RG --image $IMG_WORKER:$TAG -o none
+
+      - name: sign the runner out of azure
+        if: always() && runner.environment == 'self-hosted'
+        run: az account clear

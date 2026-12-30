@@ -6,7 +6,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from app import store
+from app import feed_cache, store
 from app.auth import principal_to_user
 from app.main import app
 
@@ -21,6 +21,8 @@ def principal(login="ashraf-test", uid="gh-123"):
 
 @pytest.fixture
 def client(monkeypatch):
+    # cached rows from an earlier test would hide the fakes
+    feed_cache.clear()
     calls = {"saved": [], "queued": []}
     monkeypatch.setattr(store, "make_put_url", lambda name: f"https://st.example/videos/{name}?sig=x")
     monkeypatch.setattr(
