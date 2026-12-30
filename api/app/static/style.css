@@ -1,0 +1,68 @@
+/* WildFrame look: pine, lichen and ochre on a paper background */
+:root {
+  --pine: #1f3b2d;
+  --lichen: #a3b18a;
+  --ochre: #d9a441;
+  --paper: #f3efe0;
+  --ink: #22302a;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Century Gothic", "Avenir Next", "Segoe UI", sans-serif;
+}
+
+.wf-nav { background: var(--pine); }
+.wf-nav .nav-link { color: #dfe6d6; }
+.wf-nav .nav-link.active { color: var(--ochre); }
+.wf-brand { color: #fff; font-weight: 700; letter-spacing: 0.04em; }
+.wf-brand span { color: var(--ochre); }
+.wf-who { color: #dfe6d6; }
+.wf-who a { color: var(--ochre); }
+
+.wf-title { font-size: 1.5rem; font-weight: 700; color: var(--pine); }
+
+/* masonry with css columns, cards keep their own height */
+.wf-grid { column-count: 1; column-gap: 1rem; }
+@media (min-width: 576px) { .wf-grid { column-count: 2; } }
+@media (min-width: 992px) { .wf-grid { column-count: 3; } }
+@media (min-width: 1400px) { .wf-grid { column-count: 4; } }
+
+.wf-card {
+  break-inside: avoid;
+  margin-bottom: 1rem;
+  background: #fff;
+  border: 1px solid #ddd6c2;
+  cursor: pointer;
+}
+.wf-card img { width: 100%; display: block; }
+.wf-card .wf-cap { padding: 0.5rem 0.65rem; }
+.wf-card h3 { font-size: 0.95rem; margin: 0 0 0.25rem; }
+.wf-wait {
+  aspect-ratio: 9 / 16;
+  display: flex; align-items: center; justify-content: center;
+  background: repeating-linear-gradient(45deg, #e6e2d2, #e6e2d2 10px, #efebdd 10px, #efebdd 20px);
+}
+.wf-badge { background: var(--ochre); color: var(--ink); font-size: 0.75rem; }
+
+.wf-chip {
+  border: 1px solid var(--lichen);
+  background: transparent;
+  color: var(--pine);
+  border-radius: 1rem;
+  font-size: 0.78rem;
+  padding: 0.05rem 0.6rem;
+}
+.wf-chip.on, .wf-chip:hover { background: var(--lichen); color: #fff; }
+
+.wf-btn, .wf-like { background: var(--pine); color: #fff; border: 0; }
+.wf-btn:hover, .wf-like:hover { background: #2c5240; color: #fff; }
+.wf-like.liked { background: var(--ochre); color: var(--ink); }
+.wf-bar { background: var(--ochre); color: var(--ink); }
+.wf-panel { background: #fff; border: 1px solid #ddd6c2; }
+.wf-alert { background: #fbf3df; border: 1px solid var(--ochre); }
+.wf-viewer { background: var(--paper); }
+.wf-player { max-height: 70vh; background: #000; }
+.btn-group .btn.on { background: var(--pine); color: #fff; }
+.wf-foot { color: #6b7469; }

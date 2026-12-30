@@ -1,0 +1,5 @@
+pydantic>=2.12
+httpx>=0.28
+azure-cosmos>=4.9
+azure-storage-blob>=12.24
+azure-storage-queue>=12.12

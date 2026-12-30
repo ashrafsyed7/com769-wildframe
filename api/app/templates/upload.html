@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Upload a clip | WildFrame{% endblock %}
+{% block body %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <h1 class="wf-title mb-3">Share a wildlife clip</h1>
+    <div id="need-login" class="alert wf-alert d-none">
+      Uploading needs a GitHub sign-in. <a id="login-link" href="/.auth/login/github?post_login_redirect_uri=/upload">Sign in with GitHub</a>
+    </div>
+    <form id="up-form" class="wf-panel p-3">
+      <div class="mb-3">
+        <label class="form-label" for="up-file">Clip (mp4, mov or webm, under 60 seconds)</label>
+        <input class="form-control" type="file" id="up-file" accept="video/mp4,video/quicktime,video/webm" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="up-title">Title</label>
+        <input class="form-control" id="up-title" maxlength="80" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="up-credit">Creator credit</label>
+        <input class="form-control" id="up-credit" maxlength="120" placeholder="Video by ... on Pexels">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="up-note">Note (optional)</label>
+        <textarea class="form-control" id="up-note" maxlength="300" rows="2"></textarea>
+      </div>
+      <div class="progress mb-2 d-none" id="up-bar-wrap" role="progressbar" aria-label="Upload progress">
+        <div class="progress-bar wf-bar" id="up-bar" style="width: 0%">0%</div>
+      </div>
+      <p id="up-status" class="small mb-2"></p>
+      <button class="btn wf-btn" type="submit" id="up-go">Upload</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/upload.js"></script>{% endblock %}
