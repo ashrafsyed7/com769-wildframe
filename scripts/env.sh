@@ -2,8 +2,10 @@
 # load with: source <(curl -s https://raw.githubusercontent.com/ashrafsyed7/com769-wildframe/main/scripts/env.sh)
 
 az account set --subscription "Azure for Students"
-export RG=rg-wildframe LOC=canadacentral APP=wildframe SUFFIX=aw26
-export ST=st${APP}${SUFFIX} COSMOS=cosmos-${APP}-${SUFFIX} ENV=cae-${APP}
+# apps and storage in norwayeast, cosmos in germanywestcentral (canada had no cosmos capacity,
+# germany blocks container apps environments), AI services stay in canadacentral
+export RG=rg-wildframe LOC=norwayeast APP=wildframe SUFFIX=aw26
+export ST=stwildframenoe COSMOS=cosmos-wildframe-gwc ENV=cae-${APP} LAW=log-wildframe
 export VISION=vision-${APP}-${SUFFIX} SAFETY=safety-${APP}-${SUFFIX}
 export GH_USER=ashrafsyed7 REPO=com769-wildframe
 export API=${APP}-api JOB=${APP}-worker JOB_Q=transcode-jobs

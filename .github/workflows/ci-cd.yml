@@ -1,0 +1,127 @@
+# WildFrame pipeline: test on every push, PR and night, then build images and roll out blue/green
+name: ci-cd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # nightly test run, 01:30 UTC
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+  packages: write
+
+env:
+  RG: rg-wildframe
+  API: wildframe-api
+  JOB: wildframe-worker
+  IMG_API: ghcr.io/ashrafsyed7/wildframe-api
+  IMG_WORKER: ghcr.io/ashrafsyed7/wildframe-worker
+  # seconds the new revision runs at 20% before taking all traffic
+  CANARY_SECONDS: "120"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: ffmpeg for the transcode test
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - run: pip install -r requirements-dev.txt
+      - run: black --check .
+      - run: pytest --junitxml=test-results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: test-results.xml
+
+  build:
+    needs: test
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: api
+          push: true
+          build-args: APP_VERSION=${{ steps.tag.outputs.tag }}
+          tags: ${{ env.IMG_API }}:${{ steps.tag.outputs.tag }},${{ env.IMG_API }}:latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: worker
+          push: true
+          tags: ${{ env.IMG_WORKER }}:${{ steps.tag.outputs.tag }},${{ env.IMG_WORKER }}:latest
+
+  deploy:
+    needs: build
+    # off until the container apps exist, switched on with a repo variable
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: green revision at 0% traffic
+        run: |
+          az extension add --name containerapp --upgrade -y --only-show-errors
+          BLUE=$(az containerapp ingress traffic show -n $API -g $RG --query "max_by([?weight > \`0\`], &weight).revisionName" -o tsv)
+          echo "BLUE=$BLUE" >> "$GITHUB_ENV"
+          az containerapp update -n $API -g $RG --image $IMG_API:$TAG \
+            --revision-suffix g${{ github.run_number }} --set-env-vars APP_VERSION=$TAG -o none
+          GREEN=$(az containerapp revision list -n $API -g $RG --query "[?ends_with(name, '--g${{ github.run_number }}')].name | [0]" -o tsv)
+          echo "GREEN=$GREEN" >> "$GITHUB_ENV"
+          # blue keeps all the traffic until green passes the smoke test
+          az containerapp ingress traffic set -n $API -g $RG --revision-weight $BLUE=100 $GREEN=0 -o none
+          az containerapp revision label add -n $API -g $RG --label green --revision $GREEN --no-prompt --yes -o none
+          echo "blue $BLUE, green $GREEN"
+
+      - name: smoke test green through its label url
+        run: |
+          FQDN=$(az containerapp show -n $API -g $RG --query properties.configuration.ingress.fqdn -o tsv)
+          GREEN_URL="https://${API}---green.${FQDN#*.}"
+          for i in $(seq 1 12); do
+            if curl -fsS -D h.txt "$GREEN_URL/api/health" -o /dev/null; then break; fi
+            sleep 10
+          done
+          grep -i "x-wildframe-version: $TAG" h.txt
+          curl -fsS "$GREEN_URL/api/feed?limit=1" -o /dev/null
+
+      - name: canary 80/20
+        run: |
+          az containerapp ingress traffic set -n $API -g $RG --revision-weight $BLUE=80 $GREEN=20 -o none
+          echo "80/20 from $(date -u +%H:%M:%S) UTC"
+          sleep $CANARY_SECONDS
+
+      - name: promote green to 100
+        run: |
+          az containerapp ingress traffic set -n $API -g $RG --revision-weight $GREEN=100 $BLUE=0 -o none
+          echo "100/0 from $(date -u +%H:%M:%S) UTC"
+          az containerapp revision label add -n $API -g $RG --label blue --revision $BLUE --no-prompt --yes -o none
+          az containerapp ingress traffic show -n $API -g $RG -o table
+
+      - name: worker job on the same tag
+        run: az containerapp job update -n $JOB -g $RG --image $IMG_WORKER:$TAG -o none
