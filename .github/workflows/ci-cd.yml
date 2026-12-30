@@ -89,14 +89,20 @@ jobs:
         run: |
           az extension add --name containerapp --upgrade -y --only-show-errors
           BLUE=$(az containerapp ingress traffic show -n $API -g $RG --query "max_by([?weight > \`0\`], &weight).revisionName" -o tsv)
+          # traffic can still be on "latest revision" with no name, fall back to the newest ready one
+          if [ -z "$BLUE" ] || [ "$BLUE" = "None" ]; then
+            BLUE=$(az containerapp show -n $API -g $RG --query properties.latestReadyRevisionName -o tsv)
+          fi
           echo "BLUE=$BLUE" >> "$GITHUB_ENV"
+          # pin traffic by name first, otherwise the new revision takes 100% straight away
+          az containerapp ingress traffic set -n $API -g $RG --revision-weight $BLUE=100 -o none
           az containerapp update -n $API -g $RG --image $IMG_API:$TAG \
-            --revision-suffix g${{ github.run_number }} --set-env-vars APP_VERSION=$TAG -o none
-          GREEN=$(az containerapp revision list -n $API -g $RG --query "[?ends_with(name, '--g${{ github.run_number }}')].name | [0]" -o tsv)
+            --revision-suffix g${{ github.run_number }}a${{ github.run_attempt }} --set-env-vars APP_VERSION=$TAG -o none
+          GREEN=$(az containerapp revision list -n $API -g $RG --query "[?ends_with(name, '--g${{ github.run_number }}a${{ github.run_attempt }}')].name | [0]" -o tsv)
           echo "GREEN=$GREEN" >> "$GITHUB_ENV"
           # blue keeps all the traffic until green passes the smoke test
           az containerapp ingress traffic set -n $API -g $RG --revision-weight $BLUE=100 $GREEN=0 -o none
-          az containerapp revision label add -n $API -g $RG --label green --revision $GREEN --no-prompt --yes -o none
+          az containerapp revision label add -n $API -g $RG --label green --revision $GREEN --yes -o none
           echo "blue $BLUE, green $GREEN"
 
       - name: smoke test green through its label url
@@ -120,7 +126,7 @@ jobs:
         run: |
           az containerapp ingress traffic set -n $API -g $RG --revision-weight $GREEN=100 $BLUE=0 -o none
           echo "100/0 from $(date -u +%H:%M:%S) UTC"
-          az containerapp revision label add -n $API -g $RG --label blue --revision $BLUE --no-prompt --yes -o none
+          az containerapp revision label add -n $API -g $RG --label blue --revision $BLUE --yes -o none
           az containerapp ingress traffic show -n $API -g $RG -o table
 
       - name: worker job on the same tag
