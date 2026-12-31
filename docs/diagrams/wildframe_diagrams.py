@@ -295,7 +295,7 @@ def f01():
     )
     p.text(50, 590, 300, 20, "Queue and Blob: storage account stwildframenoe (norwayeast)", fs=9)
 
-    p.edge(user, api, "pages, feed, likes, comments", exit=(0.5, 1), entry=(0.3333, 0), pos=-0.6)
+    p.edge(user, api, "pages, feed, likes, comments", exit=(0.5, 1), entry=(0.3333, 0), pos=-0.3)
     p.edge(
         user,
         blob,
@@ -305,7 +305,7 @@ def f01():
         pts=((276, 195), (475, 195)),
         pos=-0.49,
     )
-    p.edge(gh, job, "job image", exit=(0.6231, 1), entry=(0.7395, 0), dashed=True, pos=-0.6)
+    p.edge(gh, job, "job image", exit=(0.6231, 1), entry=(0.7395, 0), dashed=True, pos=-0.3)
     p.edge(
         gh,
         api,
@@ -316,8 +316,8 @@ def f01():
         dashed=True,
         pos=0.17,
     )
-    p.edge(api, q, "send job", exit=(0.1667, 1), entry=(0.5, 0), pos=-0.5)
-    p.edge(api, cos, "feed, clip, like, comment", exit=(0.75, 1), entry=(0.6632, 0), pos=-0.5)
+    p.edge(api, q, "send job", exit=(0.1667, 1), entry=(0.5, 0), pos=-0.3)
+    p.edge(api, cos, "reads, writes", exit=(0.75, 1), entry=(0.6632, 0), pos=-0.3)
     p.edge(
         q,
         job,
@@ -328,8 +328,8 @@ def f01():
         dashed=True,
         pos=-0.1,
     )
-    p.edge(job, blob, "renditions", exit=(0.0526, 1), entry=(0.7857, 0), pos=-0.5)
-    p.edge(job, ai, "tags, safety", exit=(0.3658, 1), entry=(0.5, 0), pos=-0.5)
+    p.edge(job, blob, "renditions", exit=(0.0526, 1), entry=(0.7857, 0), pos=-0.3)
+    p.edge(job, ai, "tags, safety", exit=(0.3658, 1), entry=(0.5, 0), pos=-0.3)
     p.edge(job, cos, "", exit=(0, 0.875), entry=(0.9263, 0), pts=((500, 365), (500, 420), (380, 420)))
     p.edge(
         job,
@@ -388,7 +388,7 @@ def f02():
     p.line(W + 5, y + 385, W + 5, y + 425, "", pts=((W + 60, y + 385), (W + 60, y + 425)))
     p.text(W + 66, y + 390, 160, 34, "11  FFmpeg 360p, 720p, poster", fs=10)
     msg(W, S, "12  upload renditions + poster", y + 460)
-    msg(W, V, "13  tags + image check (poster)", y + 500)
+    msg(W, V, "13  tags, image check", y + 500)
     msg(W, C, "14  ready or hidden, tags, proc stats", y + 540)
     msg(W, Q, "15  delete message", y + 580)
     msg(W, K, "16  execution Succeeded", y + 620, dashed=True)
