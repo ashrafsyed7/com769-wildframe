@@ -21,7 +21,7 @@ ICON = "img/lib/azure2/"
 
 # top-to-bottom flow, solid lanes with a header bar, rounded corners on connectors, open arrows
 STYLE = {
-    "box": "rounded=1;arcSize=10;",
+    "box": "rounded=1;absoluteArcSize=1;arcSize=14;",
     "edge": "edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;",
     "end_arrow": "open",
 }
@@ -69,7 +69,7 @@ class Page:
         style = (
             f"swimlane;startSize=26;html=1;whiteSpace=wrap;fontFamily={FONT};fontSize={fs};fontStyle=1;"
             f"fontColor=#FFFFFF;fillColor=#1F3B2D;swimlaneFillColor={fill};strokeColor={stroke};"
-            f"strokeWidth=1.5;align=left;spacingLeft=10;rounded=0;"
+            f"strokeWidth=1.5;align=left;spacingLeft=10;rounded=0;collapsible=0;"
         )
         self.add(cid, label, style, x, y, w, h)
         return cid
@@ -92,7 +92,21 @@ class Page:
         self.add(cid, html, style, x, y, w, h)
         return cid
 
-    def edge(self, src, tgt, label="", pts=(), exit=None, entry=None, dashed=False, color=LINE, lx=0, ly=0, fs=10):
+    def edge(
+        self,
+        src,
+        tgt,
+        label="",
+        pts=(),
+        exit=None,
+        entry=None,
+        dashed=False,
+        color=LINE,
+        lx=0,
+        ly=0,
+        fs=10,
+        pos=0,
+    ):
         cid = self.nid()
         style = (
             f"{STYLE['edge']}html=1;endArrow={STYLE['end_arrow']};endFill=0;endSize=8;strokeColor={color};"
@@ -108,12 +122,14 @@ class Page:
         off = f'<mxPoint x="{lx}" y="{ly}" as="offset"/>' if (lx or ly) else ""
         self.cells.append(
             f'<mxCell id="{cid}" value={quoteattr(label)} style="{style}" edge="1" parent="1" '
-            f'source="{src}" target="{tgt}"><mxGeometry relative="1" as="geometry">{arr}{off}'
+            f'source="{src}" target="{tgt}"><mxGeometry x="{pos}" relative="1" as="geometry">{arr}{off}'
             f"</mxGeometry></mxCell>"
         )
         return cid
 
-    def line(self, x1, y1, x2, y2, label="", dashed=False, end="open", color=LINE, ly=-8, fs=10, width=1.4, pts=()):
+    def line(
+        self, x1, y1, x2, y2, label="", dashed=False, end="open", color=LINE, ly=-8, fs=10, width=1.4, pts=()
+    ):
         """Free connector, used for sequence messages and lifelines."""
         cid = self.nid()
         style = (
@@ -169,11 +185,27 @@ NAMES = {
 
 def legend(p, x, y, kinds, lines=True):
     rows = len(kinds) + (2 if lines else 0)
-    p.add(p.nid(), "", f"rounded=0;html=1;fillColor=#FFFFFF;strokeColor=#8A877C;strokeWidth=1;", x, y, 200, 30 + rows * 22)
+    p.add(
+        p.nid(),
+        "",
+        f"rounded=0;html=1;fillColor=#FFFFFF;strokeColor=#8A877C;strokeWidth=1;",
+        x,
+        y,
+        200,
+        30 + rows * 22,
+    )
     p.text(x + 10, y + 4, 180, 20, "<b>Legend</b>", fs=11)
     for i, k in enumerate(kinds):
         fill, stroke = PAL[k]
-        p.add(p.nid(), "", f"rounded=1;arcSize=20;html=1;fillColor={fill};strokeColor={stroke};strokeWidth=1.5;", x + 10, y + 30 + i * 22, 22, 14)
+        p.add(
+            p.nid(),
+            "",
+            f"rounded=1;arcSize=20;html=1;fillColor={fill};strokeColor={stroke};strokeWidth=1.5;",
+            x + 10,
+            y + 30 + i * 22,
+            22,
+            14,
+        )
         p.text(x + 40, y + 27 + i * 22, 150, 20, escape(NAMES[k]), fs=10)
     if lines:
         yy = y + 30 + len(kinds) * 22
@@ -190,44 +222,143 @@ def f01():
 
     p.lane(30, 60, 900, 120, "Outside Azure")
     user = p.box(60, 100, 240, 64, t("Browser", "masonry gallery, upload page, lightbox 360p/720p"), "ext")
-    gh = p.box(340, 100, 240, 64, t("GitHub", "OAuth app (sign-in), Actions CI/CD, ghcr.io images"), "ext")
+    gh = p.box(640, 100, 260, 64, t("GitHub", "OAuth app (sign-in), Actions CI/CD, ghcr.io images"), "ext")
 
     p.lane(30, 210, 900, 190, "Container Apps environment cae-wildframe  (norwayeast, Consumption profile)")
-    api = p.box(60, 260, 360, 120,
-                t("wildframe-api  (container app)", "FastAPI + Jinja, built-in GitHub auth", "HTTP rule 20 concurrent, 0 to 5 replicas",
-                  "multiple revisions: blue / green", "feed cache-aside 10 s, gzip"), "api", icon="other/Worker_Container_App.svg")
-    job = p.box(520, 260, 380, 120,
-                t("wildframe-worker  (Container Apps Job)", "Event trigger, KEDA azure-queue, queueLength 1",
-                  "0 to 5 executions, 1 vCPU / 2 GiB, 900 s timeout", "FFmpeg: 360p, 720p, poster"), "worker", icon="other/Worker_Container_App.svg")
+    api = p.box(
+        60,
+        260,
+        360,
+        120,
+        t(
+            "wildframe-api  (container app)",
+            "FastAPI + Jinja, built-in GitHub auth",
+            "HTTP rule 20 concurrent, 0 to 5 replicas",
+            "multiple revisions: blue / green",
+            "feed cache-aside 10 s, gzip, telemetry",
+        ),
+        "api",
+        icon="other/Worker_Container_App.svg",
+    )
+    job = p.box(
+        520,
+        260,
+        380,
+        120,
+        t(
+            "wildframe-worker  (Container Apps Job)",
+            "Event trigger, KEDA azure-queue, queueLength 1",
+            "0 to 5 executions, 1 vCPU / 2 GiB, 900 s timeout",
+            "FFmpeg: 360p, 720p, poster",
+        ),
+        "worker",
+        icon="other/Worker_Container_App.svg",
+    )
 
-    p.lane(30, 430, 900, 250, "Data, AI and monitoring")
-    blob = p.box(60, 480, 200, 80, t("Blob storage", "videos/raw  ·  media/renditions, posters"), "storage", icon="general/Blob_Block.svg")
-    q = p.box(60, 580, 200, 70, t("Queue transcode-jobs", "stwildframenoe, norwayeast"), "storage", icon="general/Storage_Queue.svg")
-    cos = p.box(300, 480, 230, 90, t("Cosmos DB, free tier", "germanywestcentral", "appdb 1,000 RU/s shared", "clips · comments"), "storage", icon="databases/Azure_Cosmos_DB.svg")
-    ai = p.box(570, 480, 170, 90, t("Vision F0 + Content Safety F0", "canadacentral", "tags · image check"), "ai", icon="ai_machine_learning/Computer_Vision.svg")
-    mon = p.box(770, 480, 140, 90, t("App Insights", "Log Analytics", "0.1 GB/day cap"), "platform", icon="management_governance/Application_Insights.svg")
+    p.lane(30, 430, 900, 220, "Data, AI and monitoring")
+    q = p.box(50, 480, 140, 90, t("Queue", "transcode-jobs"), "storage", icon="general/Storage_Queue.svg")
+    cos = p.box(
+        204,
+        480,
+        190,
+        90,
+        t("Cosmos DB, free tier", "germanywestcentral", "appdb 1,000 RU/s", "clips · comments"),
+        "storage",
+        icon="databases/Azure_Cosmos_DB.svg",
+    )
+    blob = p.box(
+        430,
+        480,
+        140,
+        90,
+        t("Blob storage", "videos/raw", "media/renditions"),
+        "storage",
+        icon="general/Blob_Block.svg",
+    )
+    ai = p.box(
+        584,
+        480,
+        150,
+        90,
+        t("Vision F0", "Content Safety F0", "canadacentral"),
+        "ai",
+        icon="ai_machine_learning/Computer_Vision.svg",
+    )
+    mon = p.box(
+        750,
+        480,
+        150,
+        90,
+        t("App Insights", "Log Analytics", "0.1 GB/day cap"),
+        "platform",
+        icon="management_governance/Application_Insights.svg",
+    )
+    p.text(50, 590, 300, 20, "Queue and Blob: storage account stwildframenoe (norwayeast)", fs=9)
 
-    p.edge(user, api, "pages, feed, likes, comments (HTTPS)", exit=(0.6, 1), entry=(0.4, 0), ly=-4)
-    p.edge(user, blob, "PUT clip with 15 min SAS (valet key)", exit=(0, 0.5), entry=(0, 0.3), pts=((45, 132), (45, 504)), lx=0, ly=0)
-    p.edge(gh, api, "sign-in, new revision", exit=(0.4, 1), entry=(0.9, 0), dashed=True)
-    p.edge(gh, job, "job image", exit=(1, 0.5), entry=(0.5, 0), pts=((710, 132),), dashed=True)
-    p.edge(api, cos, "read feed, write clip, like, comment", exit=(0.75, 1), entry=(0.3, 0))
-    p.edge(api, q, "send job", exit=(0.2, 1), entry=(1, 0.5), pts=((132, 420), (280, 420), (280, 615)))
-    p.edge(q, job, "KEDA polls every 30 s", exit=(0.5, 1), entry=(0.25, 1), pts=((160, 668), (615, 668), (615, 420)), dashed=True)
-    p.edge(job, blob, "raw in, renditions out", exit=(0, 0.75), entry=(1, 0.3), pts=((470, 350), (470, 465), (280, 465), (280, 504)))
-    p.edge(job, ai, "poster", exit=(0.5, 1), entry=(0.5, 0))
-    p.edge(job, cos, "status, tags, stats", exit=(0.35, 1), entry=(0.85, 0))
-    p.edge(api, mon, "telemetry", exit=(1, 0.2), entry=(0.5, 0), pts=((460, 284), (460, 240), (840, 240)), dashed=True)
-    return p.xml(1180, 700)
+    p.edge(user, api, "pages, feed, likes, comments", exit=(0.5, 1), entry=(0.3333, 0), pos=-0.6)
+    p.edge(
+        user,
+        blob,
+        "PUT clip, 15 min SAS (valet key)",
+        exit=(0.9, 1),
+        entry=(0.3214, 0),
+        pts=((276, 195), (475, 195)),
+        pos=-0.49,
+    )
+    p.edge(gh, job, "job image", exit=(0.6231, 1), entry=(0.7395, 0), dashed=True, pos=-0.6)
+    p.edge(
+        gh,
+        api,
+        "sign-in, new revision",
+        exit=(0.1500, 1),
+        entry=(0.9167, 0),
+        pts=((679, 245), (390, 245)),
+        dashed=True,
+        pos=0.17,
+    )
+    p.edge(api, q, "send job", exit=(0.1667, 1), entry=(0.5, 0), pos=-0.5)
+    p.edge(api, cos, "feed, clip, like, comment", exit=(0.75, 1), entry=(0.6632, 0), pos=-0.5)
+    p.edge(
+        q,
+        job,
+        "KEDA polls queue length every 30 s",
+        exit=(0.5, 1),
+        entry=(0.15, 1),
+        pts=((120, 625), (577, 625)),
+        dashed=True,
+        pos=-0.1,
+    )
+    p.edge(job, blob, "renditions", exit=(0.0526, 1), entry=(0.7857, 0), pos=-0.5)
+    p.edge(job, ai, "tags, safety", exit=(0.3658, 1), entry=(0.5, 0), pos=-0.5)
+    p.edge(job, cos, "", exit=(0, 0.875), entry=(0.9263, 0), pts=((500, 365), (500, 420), (380, 420)))
+    p.edge(
+        job,
+        mon,
+        "telemetry",
+        exit=(1, 0.5),
+        entry=(0.5, 0),
+        pts=((915, 320), (915, 465), (825, 465)),
+        dashed=True,
+        pos=0.55,
+    )
+    return p.xml(1180, 680)
 
 
 def f02():
     p = Page("f02", "F02 Upload and transcode sequence")
     p.title(30, 14, 800, "F02  Upload and transcode sequence (one clip)")
-    cols = [("Browser", "ext"), ("wildframe-api", "api"), ("Blob storage", "storage"), ("Queue", "storage"),
-            ("KEDA + job", "platform"), ("Worker execution", "worker"), ("Vision + Safety", "ai"), ("Cosmos DB", "storage")]
-    xs = [90 + i * 135 for i in range(len(cols))]
-    top, bottom = 60, 800
+    cols = [
+        ("Browser", "ext"),
+        ("wildframe-api", "api"),
+        ("Blob storage", "storage"),
+        ("Queue", "storage"),
+        ("KEDA + job", "platform"),
+        ("Worker execution", "worker"),
+        ("Vision + Safety", "ai"),
+        ("Cosmos DB", "storage"),
+    ]
+    xs = [85 + i * 150 for i in range(len(cols))]
+    top, bottom = 60, 770
     for (name, kind), x in zip(cols, xs):
         p.box(x - 58, top, 116, 40, f"<b>{escape(name)}</b>", kind, fs=10)
         p.line(x, top + 40, x, bottom, end="none", dashed=True, color="#8A877C", width=1)
@@ -237,18 +368,18 @@ def f02():
     p.bar(A, y - 6, 36, "api")
     p.bar(A, y + 104, 90, "api")
     p.bar(K, y + 254, 26, "platform")
-    p.bar(W, y + 290, 370, "worker")
+    p.bar(W, y + 290, 340, "worker")
 
     def msg(a, b, label, yy, dashed=False):
         off = 5 if b > a else -5
         p.line(a + (5 if a in (A, W, K) and b > a else 0), yy, b - off, yy, label, dashed=dashed)
 
     msg(B, A, "1  POST /api/upload-url", y)
-    msg(A, B, "2  SAS link (create, write, 15 min)", y + 28, dashed=True)
+    msg(A, B, "2  SAS link (15 min)", y + 28, dashed=True)
     msg(B, S, "3  PUT raw/{clip_id}.mp4 (201)", y + 70)
     msg(B, A, "4  POST /api/videos (202)", y + 110)
     msg(A, C, "5  create clip, status processing", y + 140)
-    msg(A, Q, "6  send {clip_id, uploader_id, blob_name}", y + 170)
+    msg(A, Q, "6  send job message", y + 170)
     msg(K, Q, "7  poll queue length (30 s)", y + 230, dashed=True)
     msg(K, W, "8  start execution", y + 270)
     msg(W, Q, "9  receive, hidden for 900 s", y + 310)
@@ -261,10 +392,22 @@ def f02():
     msg(W, C, "14  ready or hidden, tags, proc stats", y + 540)
     msg(W, Q, "15  delete message", y + 580)
     msg(W, K, "16  execution Succeeded", y + 620, dashed=True)
-    p.note(40, 790, 560, 44, "<b>Measured:</b> first clip (12 s, 4.0 MB) finished in 53 s inside the job. "
-           "Encode per minute of video: 360p about 9 s, 720p about 43 s (E1-6, E2-3).")
-    p.note(620, 790, 470, 44, "<b>On failure:</b> message returns after 900 s; after 3 attempts the clip is marked failed and the message deleted.")
-    return p.xml(1180, 860)
+    p.note(
+        40,
+        790,
+        600,
+        44,
+        "<b>Measured:</b> first clip (12 s, 4.0 MB) finished in 53 s inside the job. "
+        "Encode per minute of video: 360p about 9 s, 720p about 43 s (E1-6, E2-3).",
+    )
+    p.note(
+        660,
+        790,
+        520,
+        44,
+        "<b>On failure:</b> message returns after 900 s; after 3 attempts the clip is marked failed and the message deleted.",
+    )
+    return p.xml(1220, 860)
 
 
 def f03():
@@ -272,28 +415,77 @@ def f03():
     p.title(30, 14, 800, "F03  CI/CD pipeline with a blue/green rollout")
     legend(p, 950, 14, ["api", "worker", "platform", "ext"])
     p.lane(30, 60, 400, 600, "GitHub Actions  ci-cd.yml")
-    trg = p.box(60, 100, 340, 56, t("Push to main, manual, nightly 01:30 UTC, PR", "PR and nightly: GitHub-hosted runner only"), "ext")
-    test = p.box(60, 190, 340, 70, t("test", "Black check, 26 pytest tests (real FFmpeg)", "run #3: 33 s"), "platform")
-    build = p.box(60, 295, 340, 70, t("build", "api + worker images to ghcr.io, tag = commit", "run #3: 47 s"), "platform")
-    login = p.box(60, 400, 340, 60, t("deploy: OIDC login", "user-assigned identity, Contributor on rg-wildframe only"), "platform",
-                  icon="identity/Managed_Identities.svg")
-    note = p.note(60, 490, 340, 150, "<b>Runner</b><br>Push runs use the self-hosted runner in the Codespace "
-                  "(fallback while GitHub's hosted runners were held up on 30 Dec). Fork pull requests never reach it.<br><br>"
-                  "<b>Rollback</b>: set weights back to blue 100.")
+    trg = p.box(
+        60,
+        100,
+        340,
+        56,
+        t("Push to main, manual, nightly 01:30 UTC, PR", "PR and nightly: GitHub-hosted runner only"),
+        "ext",
+    )
+    test = p.box(
+        60, 190, 340, 70, t("test", "Black check, 26 pytest tests (real FFmpeg)", "run #3: 33 s"), "platform"
+    )
+    build = p.box(
+        60,
+        295,
+        340,
+        70,
+        t("build", "api + worker images to ghcr.io, tag = commit", "run #3: 47 s"),
+        "platform",
+    )
+    login = p.box(
+        60,
+        400,
+        340,
+        60,
+        t(
+            "deploy: OIDC login, then az containerapp",
+            "user-assigned identity, Contributor on rg-wildframe only",
+        ),
+        "platform",
+        icon="identity/Managed_Identities.svg",
+    )
+    note = p.note(
+        60,
+        490,
+        340,
+        150,
+        "<b>Runner</b><br>Push runs use the self-hosted runner in the Codespace "
+        "(fallback while GitHub's hosted runners were held up on 30 Dec). Fork pull requests never reach it.<br><br>"
+        "<b>Rollback</b>: set weights back to blue 100.",
+    )
 
     p.lane(470, 60, 450, 600, "Azure Container Apps  wildframe-api")
-    g0 = p.box(500, 100, 390, 60, t("1  green revision at 0%", "pin blue by name, update image, label green"), "api")
-    smoke = p.box(500, 195, 390, 60, t("2  smoke test on the green label URL", "/api/health + x-wildframe-version, /api/feed"), "api")
+    g0 = p.box(
+        500, 100, 390, 60, t("1  green revision at 0%", "pin blue by name, update image, label green"), "api"
+    )
+    smoke = p.box(
+        500,
+        195,
+        390,
+        60,
+        t("2  smoke test on the green label URL", "/api/health + x-wildframe-version, /api/feed"),
+        "api",
+    )
     c20 = p.box(500, 290, 390, 60, t("3  canary: blue 80 / green 20", "held for 120 s"), "api", accent=True)
-    full = p.box(500, 385, 390, 60, t("4  promote: green 100 / blue 0", "old revision keeps the blue label"), "api")
+    full = p.box(
+        500, 385, 390, 60, t("4  promote: green 100 / blue 0", "old revision keeps the blue label"), "api"
+    )
     wk = p.box(500, 480, 390, 56, t("5  worker job on the same image tag"), "worker")
-    res = p.note(500, 565, 390, 80, "<b>Run #3, 31 Dec 04:00 to 04:03 UTC:</b> probe at about 1.35 req/s got "
-                 "<b>619 of 619 HTTP 200</b>; green took about 17% during 80/20 (E2-8).")
+    res = p.note(
+        500,
+        565,
+        390,
+        80,
+        "<b>Measured, runs #3 and #5 (31 Dec):</b> a probe at about 1.4 req/s saw "
+        "<b>0 errors while traffic moved</b>; green took about 17% during 80/20 (E2-8).",
+    )
 
     p.edge(trg, test, "", exit=(0.5, 1), entry=(0.5, 0))
     p.edge(test, build, "pass", exit=(0.5, 1), entry=(0.5, 0))
     p.edge(build, login, "push or manual", exit=(0.5, 1), entry=(0.5, 0))
-    p.edge(login, g0, "az containerapp", exit=(1, 0.5), entry=(0, 0.5), pts=((440, 430), (440, 130)))
+    p.edge(login, g0, "", exit=(1, 0.5), entry=(0, 0.5), pts=((450, 430), (450, 130)))
     p.edge(g0, smoke, "", exit=(0.5, 1), entry=(0.5, 0))
     p.edge(smoke, c20, "healthy", exit=(0.5, 1), entry=(0.5, 0))
     p.edge(c20, full, "120 s", exit=(0.5, 1), entry=(0.5, 0))
@@ -304,28 +496,120 @@ def f03():
 def f04():
     p = Page("f04", "F04 Scaling topology")
     p.title(30, 14, 800, "F04  Two scaling paths: HTTP rule for the API, queue scaler for the worker")
-    legend(p, 950, 14, ["api", "worker", "storage", "platform"])
+    legend(p, 950, 14, ["api", "worker", "storage", "platform", "ext"])
     p.lane(30, 60, 430, 620, "Read path (viewers)")
-    req = p.box(60, 100, 370, 56, t("Viewers: feed, tag filter, comments", "Locust 20 users (baseline) and 100 users (burst)"), "ext")
-    ing = p.box(60, 190, 370, 56, t("Container Apps ingress", "HTTPS, traffic weights per revision"), "platform")
-    rule = p.box(60, 280, 370, 66, t("HTTP scale rule", "20 concurrent requests per replica, min 0, max 5"), "platform", accent=True)
-    reps = p.box(60, 380, 370, 70, t("wildframe-api replicas (0.5 vCPU, 1 GiB)", "20 users: 1 replica   ·   100 users: 5 (cap) in under 25 s",
-                                      "from zero: first request 10.7 s (cold start)"), "api")
-    cos = p.box(60, 485, 370, 80, t("Cosmos DB 1,000 RU/s (free tier)", "burst before cache: 95 req/s, peak 80% RU, p95 3.3 s",
-                                     "after cache-aside: 302 req/s, peak 42% RU, p95 0.89 s"), "storage", icon="databases/Azure_Cosmos_DB.svg")
-    p.text(60, 580, 370, 80, "<i>The cache took about 3.3 RU per request down to about 0.6, so the same five replicas carried three times the load (E2-6, E2-9).</i>", fs=10)
+    req = p.box(
+        60,
+        100,
+        370,
+        56,
+        t("Viewers: feed, tag filter, comments", "Locust 20 users (baseline) and 100 users (burst)"),
+        "ext",
+    )
+    ing = p.box(
+        60, 190, 370, 56, t("Container Apps ingress", "HTTPS, traffic weights per revision"), "platform"
+    )
+    rule = p.box(
+        60,
+        280,
+        370,
+        66,
+        t("HTTP scale rule", "20 concurrent requests per replica, min 0, max 5"),
+        "platform",
+        accent=True,
+    )
+    reps = p.box(
+        60,
+        380,
+        370,
+        70,
+        t(
+            "wildframe-api replicas (0.5 vCPU, 1 GiB)",
+            "20 users: 1 replica   ·   100 users: 5 (cap) in under 25 s",
+            "from zero: first request 10.7 s (cold start)",
+        ),
+        "api",
+    )
+    cos = p.box(
+        60,
+        485,
+        370,
+        80,
+        t(
+            "Cosmos DB 1,000 RU/s (free tier)",
+            "burst before cache: 95 req/s, peak 80% RU, p95 3.3 s",
+            "after cache-aside: 302 req/s, peak 42% RU, p95 0.89 s",
+        ),
+        "storage",
+        icon="databases/Azure_Cosmos_DB.svg",
+    )
+    p.text(
+        60,
+        580,
+        370,
+        80,
+        "<i>The cache took about 3.3 RU per request down to about 0.6, so the same five replicas carried three times the load (E2-6, E2-9).</i>",
+        fs=10,
+    )
 
     p.lane(500, 60, 420, 620, "Write path (uploads)")
     up = p.box(530, 100, 360, 56, t("Uploads", "10 jobs queued at once (replay, E2-10)"), "ext")
-    q = p.box(530, 190, 360, 56, t("Queue transcode-jobs", "absorbs the burst (queue-based load levelling)"), "storage", icon="general/Storage_Queue.svg")
-    keda = p.box(530, 280, 360, 66, t("KEDA azure-queue scaler", "queueLength 1, polling every 30 s, max 5 executions"), "platform", accent=True)
-    exe = p.box(530, 380, 360, 70, t("Job executions (1 vCPU, 2 GiB, one message each)", "5 running 17 s after the burst",
-                                      "freed slots refilled only on the next 30 s poll"), "worker")
-    done = p.box(530, 485, 360, 80, t("Result", "10 clips done in 3 min 41 s (605 s of job time)", "about 2.7x faster than one at a time"), "worker")
+    q = p.box(
+        530,
+        190,
+        360,
+        56,
+        t("Queue transcode-jobs", "absorbs the burst (queue-based load levelling)"),
+        "storage",
+        icon="general/Storage_Queue.svg",
+    )
+    keda = p.box(
+        530,
+        280,
+        360,
+        66,
+        t("KEDA azure-queue scaler", "queueLength 1, polling every 30 s, max 5 executions"),
+        "platform",
+        accent=True,
+    )
+    exe = p.box(
+        530,
+        380,
+        360,
+        70,
+        t(
+            "Job executions (1 vCPU, 2 GiB, one message each)",
+            "5 running 17 s after the burst",
+            "freed slots refilled only on the next 30 s poll",
+        ),
+        "worker",
+    )
+    done = p.box(
+        530,
+        485,
+        360,
+        80,
+        t(
+            "Result",
+            "10 clips done in 3 min 41 s (605 s of job time)",
+            "about 2.7x faster than one at a time",
+        ),
+        "worker",
+    )
 
-    for a, b, lab in ((req, ing, ""), (ing, rule, "concurrency"), (rule, reps, "add or remove replicas"), (reps, cos, "queries")):
+    for a, b, lab in (
+        (req, ing, ""),
+        (ing, rule, "concurrency"),
+        (rule, reps, "add or remove replicas"),
+        (reps, cos, "queries"),
+    ):
         p.edge(a, b, lab, exit=(0.5, 1), entry=(0.5, 0))
-    for a, b, lab in ((up, q, "send"), (q, keda, "queue length"), (keda, exe, "start executions"), (exe, done, "")):
+    for a, b, lab in (
+        (up, q, "send"),
+        (q, keda, "queue length"),
+        (keda, exe, "start executions"),
+        (exe, done, ""),
+    ):
         p.edge(a, b, lab, exit=(0.5, 1), entry=(0.5, 0), dashed=(lab == "queue length"))
     return p.xml(1180, 700)
 
@@ -333,38 +617,89 @@ def f04():
 def f05():
     p = Page("f05", "F05 Cosmos document model")
     p.title(30, 14, 800, "F05  Cosmos DB document model (database appdb)")
-    db = p.box(330, 60, 440, 64, t("appdb  ·  1,000 RU/s shared across containers", "free tier, Session consistency, germanywestcentral"), "storage",
-               icon="databases/Azure_Cosmos_DB.svg", accent=True)
-    p.lane(30, 160, 520, 470, "Container clips   ·   partition key /uploaderId   (example document)", kind="storage")
-    clip = p.box(55, 200, 470, 270, "<div style='text-align:left;font-family:Consolas,monospace;font-size:10px'>"
-                 "{<br>&nbsp; \"id\": \"8f3c...e1\",  \"uploaderId\": \"375320918\",<br>"
-                 "&nbsp; \"uploaderName\": \"ashrafsyed7\",  \"title\": \"Deer grazing at the forest edge\",<br>"
-                 "&nbsp; \"credit\": \"Pexels ...\",  \"status\": \"ready\",<br>"
-                 "&nbsp; \"tags\": [\"outdoor\", \"deer\", \"grass\"],<br>"
-                 "&nbsp; \"likes\": 1,  \"comments\": 1,  \"createdAt\": \"2026-12-30T20:46Z\",<br>"
-                 "&nbsp; \"rawBlob\": \"raw/8f3c...e1.mp4\",  \"posterBlob\", \"r360Blob\", \"r720Blob\",<br>"
-                 "&nbsp; \"safe\": true,  \"moderation\": {...},<br>"
-                 "&nbsp; \"proc\": {\"dur_s\", \"t360_s\", \"t720_s\", \"r360_bytes\", \"r720_bytes\"}<br>}</div>", "storage")
-    p.text(55, 480, 470, 140, "Tags are stored without the #, the page adds it. <b>Feed query</b> (cross-partition): status in (processing, ready), optional ARRAY_CONTAINS tag, "
-           "ORDER BY createdAt DESC, LIMIT 30. Costs a query-plan round trip, so it is cached for 10 s in each replica.<br><br>"
-           "<b>Counters:</b> likes and comments use a patch incr on this document.", fs=10)
+    db = p.box(
+        330,
+        60,
+        440,
+        64,
+        t(
+            "appdb  ·  1,000 RU/s shared across containers",
+            "free tier, Session consistency, germanywestcentral",
+        ),
+        "storage",
+        icon="databases/Azure_Cosmos_DB.svg",
+        accent=True,
+    )
+    mono = "<div style='text-align:left;font-family:Consolas,monospace;font-size:10px'>"
+    lc = p.lane(30, 160, 520, 400, "Container clips  ·  partition key /uploaderId", kind="storage")
+    p.text(40, 192, 500, 18, "<i>example document (first seeded clip)</i>", fs=10)
+    p.box(
+        55,
+        214,
+        470,
+        200,
+        mono + '{<br>&nbsp; "id": "8f3c...e1",  "uploaderId": "375320918",<br>'
+        '&nbsp; "uploaderName": "ashrafsyed7",<br>'
+        '&nbsp; "title": "Deer grazing at the forest edge",  "status": "ready",<br>'
+        '&nbsp; "tags": ["#outdoor", "#deer", "#grass"],<br>'
+        '&nbsp; "likes": 1,  "comments": 1,  "createdAt": "2026-12-30T...Z",<br>'
+        '&nbsp; "rawBlob", "posterBlob", "r360Blob", "r720Blob",<br>'
+        '&nbsp; "safe": true,  "moderation": {...},<br>'
+        '&nbsp; "proc": {"dur_s", "t360_s", "t720_s", "r360_bytes", "r720_bytes"}<br>}</div>',
+        "storage",
+    )
+    p.text(
+        55,
+        424,
+        470,
+        126,
+        "<b>Tags</b> are stored as hashtags (#deer); the tag bar sends them bare and the API adds the # back.<br>"
+        "<b>Feed query</b> (cross-partition): status in (processing, ready), optional ARRAY_CONTAINS tag, "
+        "ORDER BY createdAt DESC, LIMIT 30. Needs a query-plan round trip, so each replica caches it for 10 s.<br>"
+        "<b>Counters:</b> likes and comments use a patch incr on this document.",
+        fs=10,
+    )
 
-    p.lane(580, 160, 510, 470, "Container comments   ·   partition key /clipId   (example documents)", kind="storage")
-    com = p.box(605, 200, 460, 120, "<div style='text-align:left;font-family:Consolas,monospace;font-size:10px'>"
-                "{ \"id\": \"c71a...\",  \"clipId\": \"8f3c...e1\",  \"type\": \"comment\",<br>"
-                "&nbsp; \"authorId\": \"375320918\",  \"author\": \"ashrafsyed7\",<br>"
-                "&nbsp; \"text\": \"...\",  \"createdAt\": \"...\" }</div>", "storage")
-    like = p.box(605, 340, 460, 90, "<div style='text-align:left;font-family:Consolas,monospace;font-size:10px'>"
-                 "{ \"id\": \"like-375320918\",  \"clipId\": \"8f3c...e1\",<br>"
-                 "&nbsp; \"type\": \"like\",  \"userId\": \"375320918\" }</div>", "storage")
-    p.text(605, 445, 460, 170, "<b>One like per user:</b> the id is fixed per user, so a second like returns 409 and the count does not change.<br><br>"
-           "<b>Comments query</b> stays in one partition (clipId), the cheapest kind of query.", fs=10)
-    p.edge(db, clip, "", exit=(0.25, 1), entry=(0.5, 0))
-    p.edge(db, com, "", exit=(0.75, 1), entry=(0.5, 0))
-    return p.xml(1180, 660)
+    lm = p.lane(580, 160, 510, 400, "Container comments  ·  partition key /clipId", kind="storage")
+    p.text(590, 192, 490, 18, "<i>example documents</i>", fs=10)
+    p.box(
+        605,
+        214,
+        460,
+        100,
+        mono + '{ "id": "c71a...",  "clipId": "8f3c...e1",  "type": "comment",<br>'
+        '&nbsp; "authorId": "375320918",  "author": "ashrafsyed7",<br>'
+        '&nbsp; "text": "...",  "createdAt": "..." }</div>',
+        "storage",
+    )
+    p.box(
+        605,
+        330,
+        460,
+        84,
+        mono + '{ "id": "like-375320918",  "clipId": "8f3c...e1",<br>'
+        '&nbsp; "type": "like",  "userId": "375320918" }</div>',
+        "storage",
+    )
+    p.text(
+        605,
+        424,
+        460,
+        126,
+        "<b>One like per user:</b> the id is fixed per user, so a second like is rejected (409) "
+        "and the count does not change.<br><b>Comments query</b> stays in one partition (clipId), the cheapest kind of query.",
+        fs=10,
+    )
+    p.edge(db, lc, "", exit=(0.25, 1), entry=(0.85, 0))
+    p.edge(db, lm, "", exit=(0.75, 1), entry=(0.85, 0))
+    return p.xml(1180, 590)
 
 
 pages = [f01(), f02(), f03(), f04(), f05()]
-out = '<mxfile host="app.diagrams.net" agent="wildframe_diagrams.py" version="24.0.0" type="device">' + "".join(pages) + "</mxfile>"
+out = (
+    '<mxfile host="app.diagrams.net" agent="wildframe_diagrams.py" version="24.0.0" type="device">'
+    + "".join(pages)
+    + "</mxfile>"
+)
 open(sys.argv[1], "w", encoding="utf-8").write(out)
 print("pages", len(pages), "bytes", len(out))
