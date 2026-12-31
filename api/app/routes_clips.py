@@ -94,7 +94,8 @@ def feed(
 ) -> FeedOut:
     s = get_settings()
     n = limit or s.feed_size
-    clean_tag = tag.lower().lstrip("#") if tag else None
+    # tags are stored with the # (worker adds it), the tag bar sends them bare
+    clean_tag = "#" + tag.lower().lstrip("#") if tag else None
     # lambda so the store function is looked up at call time (tests swap it)
     docs, hit = feed_cache.get_feed(clean_tag, n, lambda t, k: store.list_feed(t, k), s.feed_cache_s)
     response.headers["x-feed-cache"] = "hit" if hit else "miss"

@@ -73,7 +73,7 @@ def test_feed_maps_docs_and_cleans_tag(client, monkeypatch):
 
     monkeypatch.setattr(store, "list_feed", fake_feed)
     body = client.get("/api/feed?tag=%23Bird&limit=5").json()
-    assert seen == {"tag": "bird", "limit": 5}
+    assert seen == {"tag": "#bird", "limit": 5}
     assert body["count"] == 2
     assert body["clips"][0]["url_720"].endswith("a1_720.mp4")
     # processing clip has no poster yet
