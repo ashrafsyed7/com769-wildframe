@@ -105,7 +105,7 @@ jobs:
           # pin traffic by name first, otherwise the new revision takes 100% straight away
           az containerapp ingress traffic set -n $API -g $RG --revision-weight $BLUE=100 -o none
           az containerapp update -n $API -g $RG --image $IMG_API:$TAG \
-            --revision-suffix g${{ github.run_number }}a${{ github.run_attempt }} --set-env-vars APP_VERSION=$TAG -o none
+            --revision-suffix g${{ github.run_number }}a${{ github.run_attempt }} --set-env-vars APP_VERSION=$TAG GZIP_MIN_BYTES=1000 -o none
           GREEN=$(az containerapp revision list -n $API -g $RG --query "[?ends_with(name, '--g${{ github.run_number }}a${{ github.run_attempt }}')].name | [0]" -o tsv)
           echo "GREEN=$GREEN" >> "$GITHUB_ENV"
           # blue keeps all the traffic until green passes the smoke test
